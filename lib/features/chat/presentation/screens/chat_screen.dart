@@ -1,54 +1,35 @@
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/message_model.dart';
+import '../providers/chat_providers.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
-class ChatScreen extends StatefulWidget {
+class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
 
   @override
-  State<ChatScreen> createState() => _ChatScreenState();
+  ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
 
   final ScrollController _scrollController = ScrollController();
 
-  final List<MessageModel> _messages = [];
-
-  final Uuid _uuid = const Uuid();
-
-  void _sendMessage() {
-    final text = _messageController.text.trim();
-
-    if (text.isEmpty) return;
-
-    final message = MessageModel(
-      id: _uuid.v4(),
-      role: MessageRole.user,
-      content: text,
-      createdAt: DateTime.now(),
-      status: MessageStatus.completed,
-    );
-
-    setState(() {
-      _messages.add(message);
-    });
+  void _sendMessage(String text) {
+    ref.read(chatControllerProvider.notifier).sendMessage(text);
 
     _messageController.clear();
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
+  void _stopGeneration() {
+    ref.read(chatControllerProvider.notifier).stopGeneration();
+  }
 
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    });
+  void _retryMessage() {
+    ref.read(chatControllerProvider.notifier).retryLastMessage();
   }
 
   @override
@@ -60,6 +41,22 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final chatState = ref.watch(chatControllerProvider);
+
+    final messages = chatState.messages;
+    final isGenerating = chatState.isGenerating;
+
+    // Automatically scroll when messages or streamed content change.
+    ref.listen(chatControllerProvider, (previous, next) {
+      if (previous?.messages != next.messages) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_scrollController.hasClients) return;
+
+          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        });
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: const Row(
@@ -80,19 +77,76 @@ class _ChatScreenState extends State<ChatScreen> {
 
       body: Column(
         children: [
+          // Chat messages or welcome screen.
           Expanded(
-            child: _messages.isEmpty
+            child: messages.isEmpty
                 ? _buildWelcomeScreen()
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    itemCount: _messages.length,
+                    itemCount: messages.length,
                     itemBuilder: (context, index) {
-                      return MessageBubble(message: _messages[index]);
+                      final message = messages[index];
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          MessageBubble(message: message),
+
+                          // Retry button for failed assistant responses.
+                          if (message.role == MessageRole.assistant &&
+                              message.status == MessageStatus.failed)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 16,
+                                  bottom: 8,
+                                ),
+                                child: TextButton.icon(
+                                  onPressed: isGenerating
+                                      ? null
+                                      : _retryMessage,
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Retry'),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
                     },
                   ),
           ),
 
+          // Display errors returned by the controller.
+          if (chatState.error != null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Text(
+                'Something went wrong. Please try again.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
+              ),
+            ),
+
+          // Stop generation button.
+          if (isGenerating)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(
+                onPressed: _stopGeneration,
+                icon: const Icon(Icons.stop_rounded),
+                label: const Text('Stop generating'),
+              ),
+            ),
+
+          // Message input.
           ChatInput(controller: _messageController, onSend: _sendMessage),
         ],
       ),
