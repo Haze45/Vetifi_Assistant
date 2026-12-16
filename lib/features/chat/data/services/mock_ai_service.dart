@@ -6,10 +6,14 @@ import 'ai_service.dart';
 class MockAIService implements AIService {
   final Random _random;
 
-  MockAIService({Random? random}) : _random = random ?? Random();
+  final double _failureProbability;
+  final double _brokenJsonProbability;
 
-  static const double _failureProbability = 0.20;
-  static const double _brokenJsonProbability = 0.20;
+  MockAIService({
+    Random? random,
+    this._failureProbability = 0.20,
+    this._brokenJsonProbability = 0.20,
+  }) : _random = random ?? Random();
 
   static const List<String> _responseTemplates = [
     'The submitted veterinary note has been received. '
