@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/message_model.dart';
 import '../providers/chat_providers.dart';
+import '../widgets/case_details_card.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
@@ -30,6 +31,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _retryMessage() {
     ref.read(chatControllerProvider.notifier).retryLastMessage();
+  }
+
+  void _handleMissingItem(String item) {
+    final question = 'Could you provide the $item?';
+
+    _messageController.text = question;
+
+    _messageController.selection = TextSelection.collapsed(
+      offset: question.length,
+    );
   }
 
   @override
@@ -93,26 +104,41 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         children: [
                           MessageBubble(message: message),
 
-                          // Retry button for failed assistant responses.
+                          if (message.role == MessageRole.assistant &&
+                              message.caseDetails != null)
+                            CaseDetailsCard(
+                              details: message.caseDetails!,
+                              onMissingItemTap: _handleMissingItem,
+                            ),
+
+                          if (message.role == MessageRole.assistant &&
+                              message.status == MessageStatus.completed &&
+                              message.caseDetails == null &&
+                              message.content.contains('{'))
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 16,
+                                right: 16,
+                                bottom: 12,
+                              ),
+                              child: Text(
+                                'Case details could not be read.',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                              ),
+                            ),
+
                           if (message.role == MessageRole.assistant &&
                               message.status == MessageStatus.failed)
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  left: 16,
-                                  bottom: 8,
-                                ),
-                                child: TextButton.icon(
-                                  onPressed: isGenerating
-                                      ? null
-                                      : _retryMessage,
-                                  icon: const Icon(
-                                    Icons.refresh_rounded,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Retry'),
-                                ),
+                              child: TextButton(
+                                onPressed: isGenerating ? null : _retryMessage,
+                                child: const Text('Retry'),
                               ),
                             ),
                         ],

@@ -5,11 +5,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/models/message_model.dart';
 import '../../data/services/ai_service.dart';
+import '../../data/services/case_details_parser.dart';
 import 'ai_service_provider.dart';
 import 'chat_state.dart';
 
 class ChatController extends Notifier<ChatState> {
   late AIService _aiService;
+  final CaseDetailsParser _caseDetailsParser = CaseDetailsParser();
 
   StreamSubscription<String>? _subscription;
 
@@ -124,9 +126,18 @@ class ChatController extends Notifier<ChatState> {
   // --------------------------------------------------
 
   void _handleCompletion(String messageId) {
+    final assistantMessage = state.messages.firstWhere(
+      (message) => message.id == messageId,
+    );
+    final result = _caseDetailsParser.parse(assistantMessage.content);
+
     final updatedMessages = state.messages.map((message) {
       if (message.id == messageId) {
-        return message.copyWith(status: MessageStatus.completed);
+        return message.copyWith(
+          content: result.plainText,
+          caseDetails: result.caseDetails,
+          status: MessageStatus.completed,
+        );
       }
 
       return message;
