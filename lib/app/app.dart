@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../features/chat/presentation/screens/chat_screen.dart';
+
 class VetifiApp extends StatelessWidget {
   const VetifiApp({super.key});
 
@@ -14,9 +16,7 @@ class VetifiApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
       ),
 
-      home: const Scaffold(
-        body: Center(child: Text('Vetifi Case Notes Assistant')),
-      ),
+      home: const ChatScreen(),
     );
   }
 }
