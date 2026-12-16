@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../history/presentation/providers/history_provider.dart';
 import '../../data/models/chat_model.dart';
 import '../../data/models/message_model.dart';
 import '../../data/services/ai_service.dart';
@@ -28,6 +29,28 @@ class ChatController extends Notifier<ChatState> {
 
   // Keeps Hive writes in order.
   Future<void> _saveQueue = Future<void>.value();
+
+  Future<void> loadChat(ChatModel chat) async {
+    if (state.isGenerating) {
+      await stopGeneration();
+    }
+
+    state = ChatState(
+      chatId: chat.id,
+      chatTitle: chat.title,
+      createdAt: chat.createdAt,
+      messages: List.unmodifiable(chat.messages),
+      isGenerating: false,
+    );
+  }
+
+  void startNewChat() {
+    if (state.isGenerating) {
+      return;
+    }
+
+    state = const ChatState();
+  }
 
   @override
   ChatState build() {
@@ -134,11 +157,13 @@ class ChatController extends Notifier<ChatState> {
 
     // Queue saves to preserve their order.
     _saveQueue = _saveQueue
-        .then((_) {
-          return _chatRepository.saveChat(chat);
+        .then((_) async {
+          await _chatRepository.saveChat(chat);
+
+          ref.invalidate(chatHistoryProvider);
         })
         .catchError((Object error, StackTrace stackTrace) {
-          // A storage error should not interrupt streaming.
+          // Storage errors should not interrupt chat streaming.
         });
   }
 

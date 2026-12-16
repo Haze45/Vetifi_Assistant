@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../chat/presentation/providers/chat_providers.dart';
-import '../../../chat/presentation/providers/chat_state.dart';
 import '../providers/history_provider.dart';
 import '../utils/chat_search.dart';
 

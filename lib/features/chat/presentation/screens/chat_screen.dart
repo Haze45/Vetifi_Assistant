@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../history/presentation/screens/history_screen.dart';
 import '../../data/models/message_model.dart';
 import '../providers/chat_providers.dart';
 import '../widgets/case_details_card.dart';
@@ -84,6 +85,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            tooltip: 'Chat history',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const HistoryScreen()));
+            },
+          ),
+
+          IconButton(
+            tooltip: 'New chat',
+            icon: const Icon(Icons.add_comment_outlined),
+            onPressed: () {
+              if (chatState.isGenerating) return;
+
+              ref.read(chatControllerProvider.notifier).startNewChat();
+
+              _messageController.clear();
+            },
+          ),
+        ],
       ),
 
       body: Column(
