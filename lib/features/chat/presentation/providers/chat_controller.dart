@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/models/chat_model.dart';
 import '../../data/models/message_model.dart';
 import '../../data/services/ai_service.dart';
 import '../../data/services/case_details_parser.dart';
+import '../../domain/repositories/chat_repository.dart';
 import 'ai_service_provider.dart';
+import 'chat_repository_provider.dart';
 import 'chat_state.dart';
 
 class ChatController extends Notifier<ChatState> {
   late AIService _aiService;
+  late ChatRepository _chatRepository;
+
   final CaseDetailsParser _caseDetailsParser = CaseDetailsParser();
 
   StreamSubscription<String>? _subscription;
@@ -21,9 +26,13 @@ class ChatController extends Notifier<ChatState> {
 
   final Uuid _uuid = const Uuid();
 
+  // Keeps Hive writes in order.
+  Future<void> _saveQueue = Future<void>.value();
+
   @override
   ChatState build() {
     _aiService = ref.watch(aiServiceProvider);
+    _chatRepository = ref.watch(chatRepositoryProvider);
 
     ref.onDispose(() {
       _requestId++;
@@ -44,11 +53,23 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
 
+    final now = DateTime.now();
+
+    // Reuse the current chat ID or create a new one.
+    final chatId = state.chatId ?? _uuid.v4();
+
+    final createdAt = state.createdAt ?? now;
+
+    // Use the first user message as the chat title.
+    final chatTitle = state.chatTitle.isEmpty
+        ? _createChatTitle(prompt)
+        : state.chatTitle;
+
     final userMessage = MessageModel(
       id: _uuid.v4(),
       role: MessageRole.user,
       content: prompt,
-      createdAt: DateTime.now(),
+      createdAt: now,
       status: MessageStatus.completed,
     );
 
@@ -56,17 +77,69 @@ class ChatController extends Notifier<ChatState> {
       id: _uuid.v4(),
       role: MessageRole.assistant,
       content: '',
-      createdAt: DateTime.now(),
+      createdAt: now,
       status: MessageStatus.streaming,
     );
 
     state = state.copyWith(
+      chatId: chatId,
+      chatTitle: chatTitle,
+      createdAt: createdAt,
       messages: [...state.messages, userMessage, assistantMessage],
       isGenerating: true,
       clearError: true,
     );
 
+    // Save the conversation immediately.
+    _saveCurrentChat();
+
     _startStreaming(prompt: prompt, assistantMessageId: assistantMessage.id);
+  }
+
+  // --------------------------------------------------
+  // CREATE CHAT TITLE
+  // --------------------------------------------------
+
+  String _createChatTitle(String prompt) {
+    const maxLength = 40;
+
+    if (prompt.length <= maxLength) {
+      return prompt;
+    }
+
+    return '${prompt.substring(0, maxLength)}...';
+  }
+
+  // --------------------------------------------------
+  // SAVE CURRENT CHAT
+  // --------------------------------------------------
+
+  void _saveCurrentChat() {
+    final chatId = state.chatId;
+    final createdAt = state.createdAt;
+
+    if (chatId == null || createdAt == null) {
+      return;
+    }
+
+    // Create a snapshot so later state changes do not
+    // affect the chat currently waiting to be saved.
+    final chat = ChatModel(
+      id: chatId,
+      title: state.chatTitle,
+      messages: List<MessageModel>.from(state.messages),
+      createdAt: createdAt,
+      updatedAt: DateTime.now(),
+    );
+
+    // Queue saves to preserve their order.
+    _saveQueue = _saveQueue
+        .then((_) {
+          return _chatRepository.saveChat(chat);
+        })
+        .catchError((Object error, StackTrace stackTrace) {
+          // A storage error should not interrupt streaming.
+        });
   }
 
   // --------------------------------------------------
@@ -99,6 +172,7 @@ class ChatController extends Notifier<ChatState> {
 
             _handleCompletion(assistantMessageId);
           },
+          cancelOnError: true,
         );
   }
 
@@ -129,6 +203,8 @@ class ChatController extends Notifier<ChatState> {
     final assistantMessage = state.messages.firstWhere(
       (message) => message.id == messageId,
     );
+
+    // Parse the complete response.
     final result = _caseDetailsParser.parse(assistantMessage.content);
 
     final updatedMessages = state.messages.map((message) {
@@ -151,6 +227,9 @@ class ChatController extends Notifier<ChatState> {
       isGenerating: false,
       clearError: true,
     );
+
+    // Save the completed response and parsed case details.
+    _saveCurrentChat();
   }
 
   // --------------------------------------------------
@@ -174,6 +253,9 @@ class ChatController extends Notifier<ChatState> {
       isGenerating: false,
       error: error.toString(),
     );
+
+    // Save the failed message too.
+    _saveCurrentChat();
   }
 
   // --------------------------------------------------
@@ -183,6 +265,7 @@ class ChatController extends Notifier<ChatState> {
   Future<void> stopGeneration() async {
     if (!state.isGenerating) return;
 
+    // Invalidate pending stream callbacks immediately.
     _requestId++;
 
     final messageId = _activeAssistantMessageId;
@@ -195,6 +278,8 @@ class ChatController extends Notifier<ChatState> {
 
     if (messageId == null) {
       state = state.copyWith(isGenerating: false);
+
+      _saveCurrentChat();
       return;
     }
 
@@ -211,6 +296,9 @@ class ChatController extends Notifier<ChatState> {
       isGenerating: false,
       clearError: true,
     );
+
+    // Save the partial response and stopped status.
+    _saveCurrentChat();
   }
 
   // --------------------------------------------------
@@ -255,6 +343,9 @@ class ChatController extends Notifier<ChatState> {
       isGenerating: true,
       clearError: true,
     );
+
+    // Save the retry state.
+    _saveCurrentChat();
 
     _startStreaming(
       prompt: userMessage.content,
