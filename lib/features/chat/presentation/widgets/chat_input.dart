@@ -16,27 +16,69 @@ class ChatInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          Expanded(
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Material(
+          elevation: 5,
+          color: colorScheme.surface,
+          shadowColor: Colors.black.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: colorScheme.outlineVariant),
+            ),
             child: TextField(
               controller: controller,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _handleSend(),
-              decoration: const InputDecoration(
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
                 hintText: 'Enter veterinary case notes...',
-                border: OutlineInputBorder(),
+                hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.only(
+                  left: 20,
+                  top: 17,
+                  bottom: 17,
+                ),
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Material(
+                      color: colorScheme.primary,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _handleSend,
+                        child: const Center(
+                          child: Icon(
+                            Icons.arrow_upward_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 52,
+                  minHeight: 52,
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton(
-            onPressed: _handleSend,
-            icon: const Icon(Icons.send_rounded),
-          ),
-        ],
+        ),
       ),
     );
   }

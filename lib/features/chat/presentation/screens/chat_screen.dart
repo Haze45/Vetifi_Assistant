@@ -213,7 +213,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
 
-          // Message input.
           ChatInput(controller: _messageController, onSend: _sendMessage),
         ],
       ),
