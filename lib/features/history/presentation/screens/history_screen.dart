@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../chat/presentation/providers/chat_providers.dart';
 import '../providers/history_provider.dart';
@@ -36,7 +37,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     if (!mounted) return;
 
-    Navigator.of(context).pop();
+    context.pop();
   }
 
   @override

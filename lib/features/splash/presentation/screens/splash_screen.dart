@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../chat/presentation/screens/chat_screen.dart';
 
@@ -21,8 +22,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (_) => const ChatScreen()));
+    context.go('/chat');
   }
 
   @override

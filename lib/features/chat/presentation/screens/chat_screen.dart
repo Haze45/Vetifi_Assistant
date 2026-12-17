@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../history/presentation/screens/history_screen.dart';
 import '../../data/models/message_model.dart';
@@ -77,9 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             tooltip: 'Chat history',
             icon: const Icon(Icons.history_rounded),
             onPressed: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const HistoryScreen()));
+              context.push('/history');
             },
           ),
 
@@ -224,7 +223,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Enter a veterinary case note to get started.',
+              'Enter a veterinary case to get started.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
