@@ -7,6 +7,7 @@ import '../providers/chat_providers.dart';
 import '../widgets/case_details_card.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/streaming_indicator.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -137,7 +138,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          MessageBubble(message: message),
+                          if (message.role == MessageRole.assistant &&
+                              message.status == MessageStatus.streaming &&
+                              message.content.isEmpty)
+                            const StreamingIndicator()
+                          else
+                            MessageBubble(message: message),
 
                           if (message.role == MessageRole.assistant &&
                               message.caseDetails != null)
