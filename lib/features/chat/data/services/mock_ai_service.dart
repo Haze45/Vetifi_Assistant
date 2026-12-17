@@ -46,7 +46,9 @@ class MockAIService implements AIService {
     // 4. Split response into small chunks.
     final chunks = _splitIntoChunks(finalResponse);
 
-    // 5. Stream each chunk with a random delay.
+    await Future.delayed(const Duration(milliseconds: 700));
+
+    // 6. Stream each chunk with a random delay.
     for (final chunk in chunks) {
       final delay = 30 + _random.nextInt(121);
 
