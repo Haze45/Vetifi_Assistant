@@ -188,6 +188,7 @@ It helped with:
 - Implementing and debugging JSON parsing and error-handling logic.
 - Preparing unit tests and widget tests.
 - Troubleshooting error .
+- Generate Logo of app.
 
 AI-generated suggestions and code were reviewed, tested, and adapted during development. The
 implementation and final technical decisions were validated against the assignment requirements.

@@ -19,8 +19,6 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
 
-  final ScrollController _scrollController = ScrollController();
-
   void _sendMessage(String text) {
     ref.read(chatControllerProvider.notifier).sendMessage(text);
 
@@ -48,7 +46,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void dispose() {
     _messageController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -58,17 +55,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final messages = chatState.messages;
     final isGenerating = chatState.isGenerating;
-
-    // Automatically scroll when messages or streamed content change.
-    ref.listen(chatControllerProvider, (previous, next) {
-      if (previous?.messages != next.messages) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!_scrollController.hasClients) return;
-
-          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-        });
-      }
-    });
 
     return Scaffold(
       appBar: AppBar(
@@ -129,11 +115,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: messages.isEmpty
                 ? _buildWelcomeScreen()
                 : ListView.builder(
-                    controller: _scrollController,
+                    reverse: true,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     itemCount: messages.length,
                     itemBuilder: (context, index) {
-                      final message = messages[index];
+                      final message = messages[messages.length - 1 - index];
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
