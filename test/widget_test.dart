@@ -7,6 +7,7 @@ void main() {
   testWidgets('App renders title text smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: VetifiApp()));
 
-    expect(find.text('Vetifi Case Notes Assistant'), findsOneWidget);
+    expect(find.text('Vetifi Assistant'), findsOneWidget);
+    expect(find.text('Case Notes Assistant'), findsOneWidget);
   });
 }
