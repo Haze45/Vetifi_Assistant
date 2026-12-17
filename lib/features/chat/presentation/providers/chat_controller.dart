@@ -35,11 +35,20 @@ class ChatController extends Notifier<ChatState> {
       await stopGeneration();
     }
 
+    final restoredMessages = chat.messages.map((message) {
+      if (message.status == MessageStatus.streaming ||
+          message.status == MessageStatus.sending) {
+        return message.copyWith(status: MessageStatus.stopped);
+      }
+
+      return message;
+    }).toList();
+
     state = ChatState(
       chatId: chat.id,
       chatTitle: chat.title,
       createdAt: chat.createdAt,
-      messages: List.unmodifiable(chat.messages),
+      messages: restoredMessages,
       isGenerating: false,
     );
   }

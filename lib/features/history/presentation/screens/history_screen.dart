@@ -23,19 +23,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     super.dispose();
   }
 
-  void _openChat(String chatId) async {
-    final historyAsync = ref.read(chatHistoryProvider);
+  Future<void> _openChat(String chatId) async {
+    final chats = await ref.read(chatHistoryProvider.future);
 
-    final chats = historyAsync.valueOrNull;
+    final matchingChats = chats.where((chat) => chat.id == chatId);
 
-    if (chats == null) return;
+    if (matchingChats.isEmpty) return;
 
-    final selectedChat = chats.where((chat) => chat.id == chatId).firstOrNull;
+    final selectedChat = matchingChats.first;
 
-    if (selectedChat == null) return;
-
-    // Restore the selected conversation.
-    ref.read(chatControllerProvider.notifier).loadChat(selectedChat);
+    await ref.read(chatControllerProvider.notifier).loadChat(selectedChat);
 
     if (!mounted) return;
 
