@@ -107,6 +107,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               _messageController.clear();
             },
           ),
+          IconButton(
+            tooltip: 'Load 1,000 debug messages',
+            icon: const Icon(Icons.bug_report_outlined),
+            onPressed: chatState.isGenerating
+                ? null
+                : () {
+                    ref
+                        .read(chatControllerProvider.notifier)
+                        .loadDebugMessages(count: 1000);
+                  },
+          ),
         ],
       ),
 

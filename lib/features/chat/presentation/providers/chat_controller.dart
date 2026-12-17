@@ -8,6 +8,7 @@ import '../../data/models/chat_model.dart';
 import '../../data/models/message_model.dart';
 import '../../data/services/ai_service.dart';
 import '../../data/services/case_details_parser.dart';
+import '../../data/services/debug_message_generator.dart';
 import '../../domain/repositories/chat_repository.dart';
 import 'ai_service_provider.dart';
 import 'chat_repository_provider.dart';
@@ -51,6 +52,23 @@ class ChatController extends Notifier<ChatState> {
       messages: restoredMessages,
       isGenerating: false,
     );
+  }
+
+  Future<void> loadDebugMessages({int count = 1000}) async {
+    if (state.isGenerating) return;
+
+    final now = DateTime.now();
+    final generator = DebugMessageGenerator();
+    final debugMessages = generator.generateMessages(count: count);
+
+    state = state.copyWith(
+      chatId: state.chatId ?? _uuid.v4(),
+      chatTitle: state.chatId == null ? 'Debug Conversation' : state.chatTitle,
+      createdAt: state.createdAt ?? now,
+      messages: [...state.messages, ...debugMessages],
+    );
+
+    await _saveCurrentChat();
   }
 
   void startNewChat() {
@@ -146,7 +164,7 @@ class ChatController extends Notifier<ChatState> {
   // SAVE CURRENT CHAT
   // --------------------------------------------------
 
-  void _saveCurrentChat() {
+  Future<void> _saveCurrentChat() async {
     final chatId = state.chatId;
     final createdAt = state.createdAt;
 
@@ -154,8 +172,6 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
 
-    // Create a snapshot so later state changes do not
-    // affect the chat currently waiting to be saved.
     final chat = ChatModel(
       id: chatId,
       title: state.chatTitle,
@@ -165,15 +181,16 @@ class ChatController extends Notifier<ChatState> {
     );
 
     // Queue saves to preserve their order.
-    _saveQueue = _saveQueue
-        .then((_) async {
-          await _chatRepository.saveChat(chat);
+    _saveQueue = _saveQueue.then((_) async {
+      await _chatRepository.saveChat(chat);
+      ref.invalidate(chatHistoryProvider);
+    });
 
-          ref.invalidate(chatHistoryProvider);
-        })
-        .catchError((Object error, StackTrace stackTrace) {
-          // Storage errors should not interrupt chat streaming.
-        });
+    try {
+      await _saveQueue;
+    } catch (error) {
+      // Storage errors should not interrupt chat streaming.
+    }
   }
 
   // --------------------------------------------------
