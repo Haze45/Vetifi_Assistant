@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../history/presentation/screens/history_screen.dart';
 import '../../data/models/message_model.dart';
 import '../providers/chat_providers.dart';
 import '../widgets/case_details_card.dart';
