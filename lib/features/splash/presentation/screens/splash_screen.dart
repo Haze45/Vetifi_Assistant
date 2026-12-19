@@ -18,7 +18,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _navigateToChat() async {
     await Future.delayed(const Duration(seconds: 1));
 
-    if (!mounted) return;
+    // if (!mounted) return;
 
     context.go('/chat');
   }
